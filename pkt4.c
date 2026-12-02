@@ -12,6 +12,7 @@ typedef struct // making a stuct to store how what line the process belongs to a
 char *download_name; // the name of the download
 char *url; // the url that the user would like to download
 char *secs; // how long the user would like to download the file for, it's optional and not needed
+char *newline; // remove newline from getline
 int line_num; // which number line is it associated with
 } to_download;
 
@@ -72,7 +73,15 @@ if (argc!=3)
 		}
 		list++; // this is how many lines there are in the text file
 		downloadcount[i].line_num = i+1; // this is the number line that is assocaited with that index
+			
+		downloadcount[i].newline= strchr(downloadcount[i].download_name,'\n');
+		if ((downloadcount[i].newline)!=NULL)
+		{
+			*downloadcount[i].newline = '\0';
 		
+		}
+
+
 		downloadcount[i].url= strchr(downloadcount[i].download_name,' '); // we are looking for the first space, since this will let us know what the url is
 		if ((downloadcount[i].url)!=NULL) // if a ' ' is found when we can replace that space with a null terminator and we can make url downloadcount[i].url point to the url
 		{
@@ -85,6 +94,9 @@ if (argc!=3)
 			{
 				*downloadcount[i].secs = '\0';
 				downloadcount[i].secs = downloadcount[i].secs+1;
+			
+				
+			
 			}
 			
 		}
