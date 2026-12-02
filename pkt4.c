@@ -21,23 +21,6 @@ size_t list =0; //how many lines were read
 
 void freelist();
 
-//void limit_fork(rlim_t max_procs) // a function that limits the max amount of child process that can live at the same time
-//{
-//	struct rlimit rl;
-//	if (getrlimit(RLIMIT_NPROC, &rl))
-//	{
-//		perror("getrlimit");
-//		exit(-1);
-//	}
-//	rl.rlim_cur = max_procs;
-//	if (setrlimit(RLIMIT_NPROC, &rl))
-//	{
-//		perror("setrlimit");
-//		exit(-1);
-//	}
-//}
-
-
 int main (int argc, char * argv[])
 {
 
@@ -63,7 +46,7 @@ if (argc!=3)
 	int i=0; // counter
 	size_t cap=0; // initial value
 	char *buff =NULL; // the buffer to store contents that getline gets
-	while( getline(&buff,&cap,fp)>0) // so while getline does not reach EOF keep going
+	while( i< 100 && getline(&buff,&cap,fp)>0) // so while getline does not reach EOF keep going and so long as the counter count doe not reach 100
 	{	
 		downloadcount[i].download_name = strdup(buff); // a copy of buff is made in the heap and that adress is bassed on to each stucts download_name
 		if (downloadcount[i].download_name ==NULL) // check to make sure that it's not null
@@ -74,10 +57,11 @@ if (argc!=3)
 		list++; // this is how many lines there are in the text file
 		downloadcount[i].line_num = i+1; // this is the number line that is assocaited with that index
 			
-		downloadcount[i].newline= strchr(downloadcount[i].download_name,'\n');
+		downloadcount[i].newline= strchr(downloadcount[i].download_name,'\n'); // this just removes the "\n" from the string from the beginning this way we won't have to 
+										       // worry about removing it with url or secs
 		if ((downloadcount[i].newline)!=NULL)
 		{
-			*downloadcount[i].newline = '\0';
+			*downloadcount[i].newline = '\0'; // at this point our string will have a valid start and will also have a proper end that we can pass to curl
 		
 		}
 
@@ -86,7 +70,7 @@ if (argc!=3)
 		if ((downloadcount[i].url)!=NULL) // if a ' ' is found when we can replace that space with a null terminator and we can make url downloadcount[i].url point to the url
 		{
 			*downloadcount[i].url = '\0'; 
-			downloadcount[i].url = downloadcount[i].url+1;
+			downloadcount[i].url = downloadcount[i].url+1; // we are passing the correct location of url going onwards rather than having to do url+1 everytime we want to use it
 
 
 			downloadcount[i].secs = strchr(downloadcount[i].url,' '); // we know check to see if a sec argument was provided, if it was not provided it will be NULL by default
@@ -104,16 +88,14 @@ if (argc!=3)
 		{
 			printf("no URL was found");
 		}
-	//	free(buff);
-	//	buff=NULL;
 
 		i++;
 	
 	}
 	free(buff);
-	fclose(fp);
+	buff =NULL;
+	fclose(fp); // we no longer need to use the file at this point se we just close it
 		
-	printf("before pid\n");
 		pid_t pid;
 		for (int j=0;j< list;j++)
 		{
@@ -136,7 +118,6 @@ if (argc!=3)
 					args[3]="-s";
 					args[4]=downloadcount[j].url;
 					args[5]=NULL;
-//						={"curl","-o",downloadcount[j].download_name,"-s",downloadcount[j].url,NULL};
 				}
 
 				else
@@ -150,7 +131,7 @@ if (argc!=3)
 					args[6]=downloadcount[j].url;
 					args[7]=NULL;
 
-//					args[]={"curl","-m",downloadcount[j].secs,"-o",downloadcount[j].download_name,"-s",downloadcount[j].url,NULL};	
+
 				}
 			
 				execvp("curl",args);
