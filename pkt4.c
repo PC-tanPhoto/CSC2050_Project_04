@@ -16,7 +16,7 @@ char *newline; // remove newline from getline
 int line_num; // which number line is it associated with
 } to_download;
 
-to_download downloadcount[100]; // the array that we will be storing our struct in
+to_download downloadcount[100]; // the array that we will be storing our struct in, large ennough to be able to handle up to 100 file downloads, not dynamically allocated
 size_t list =0; //how many lines were read
 
 void freelist();
@@ -34,7 +34,12 @@ if (argc!=3)
 	char * endptr;
 	long p_limit;
 	p_limit = strtol(argv[2],&endptr,10); // converting the number the user provided into an int
-					      	
+	if (p_limit<=0) //checking to see that the user is allowing at least one download at a time
+	{
+		printf("you need to at least have 1 proces at a time\n");
+		return 1;
+	}	
+
 //	limit_fork(p_limit); // limiting the amount of max concert process the user would like to have
 	
 	FILE *fp = fopen(argv[1],"r"); // opening the file that the user provided
@@ -51,7 +56,11 @@ if (argc!=3)
 		downloadcount[i].download_name = strdup(buff); // a copy of buff is made in the heap and that adress is bassed on to each stucts download_name
 		if (downloadcount[i].download_name ==NULL) // check to make sure that it's not null
 		{
-			perror("Failed to duplicate string"); // if it did not copy properly end the program
+			perror("Failed to duplicate string"); // if it did not copy properly end the program, making sure close the file, freeing the heap as well
+			freelist();
+			free(buff);
+			buff=NULL;
+			fclose(fp);
 			return 1;
 		}
 		list++; // this is how many lines there are in the text file
@@ -78,38 +87,31 @@ if (argc!=3)
 			{
 				*downloadcount[i].secs = '\0';
 				downloadcount[i].secs = downloadcount[i].secs+1;
-			
-				
-			
 			}
 			
 		}
-		else
-		{
-			printf("no URL was found");
-		}
 
-		i++;
+		i++; // incremeant the counter for our indexed structures
 	
 	}
-	free(buff);
+	free(buff); // we no longer need buff since we made copies in the heap
 	buff =NULL;
 	fclose(fp); // we no longer need to use the file at this point se we just close it
 		
-		pid_t pid;
-		for (int j=0;j< list;j++)
+		pid_t pid; // creating the child processes
+		for (int j=0;j< list;j++) // we will make as many children as were number lines exist from the file the user provided
 		{
-			pid =fork();
-			if(pid<0)
+			pid =fork(); // making children
+			if(pid<0) // if child could not be made, free the heap and then exit
 			{
 				perror("No child was produced");
 				freelist();
 				exit(1);
 			}
-			else if (pid==0)
+			else if (pid==0) // if a child was created it will use curl, 
 			{	
 
-				char *args[8];
+				char *args[8]; // we have to create two separate options since secs is an optional command line argument
 				if (downloadcount[j].secs==NULL)
 				{
 					args[0]="curl";
@@ -134,21 +136,21 @@ if (argc!=3)
 
 				}
 			
-				execvp("curl",args);
-				perror("excev curl");
+				execvp("curl",args); // 1 of two args options will be passed to curl
+				perror("excevp curl"); // if excevp fails terminate the program
 				return 1;
 				
 			}
 			else // the parent process will limit how many child process are alowed to exist at one time and it will also print the information regard the task that child is doing
 			{
-				current_child_process_count++;
-				if(current_child_process_count==p_limit) 
+				current_child_process_count++; // a child was created
+	 			printf("process %d processing line #%d\n", pid,downloadcount[j].line_num); // that child is currently working on line #
+                                fflush(stdout); // making sure that the next child does not accidently prints the same statment
+				if(current_child_process_count>=p_limit) // checking to see if we have reached the max amount of children that the user wants at one time
 				{
-					wait(NULL);
+					wait(NULL); // if we have reached the limit, then we have to wait for a child to finish before we can make another one
 					current_child_process_count--;					
 				}
-				printf("process %d processing line #%d\n", pid,downloadcount[j].line_num);
-				fflush(stdout);
 			}
 		
 		}
@@ -156,7 +158,7 @@ if (argc!=3)
 		for (int z=0; z<current_child_process_count;z++) // after the parent has finished creating it's child process, if any are still live, it will wait for all of them
 								 // to finish up before closing the program
 		{
-			wait(NULL);
+			wait(NULL); // one wait for each child, so that they all get cleaned up and don't become zombie processes
 		
 		}
 		freelist(); // making sure to free the items in the heap before closing the program
